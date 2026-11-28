@@ -331,6 +331,10 @@
       text-overflow: clip;
       text-align: left;
     }
+    .cell-name.rotated .crown-badge {
+      display: inline-block;
+      transform: rotate(-180deg);
+    }
     .cell-name.winner { color: var(--gold); background: rgba(251,191,36,0.22); }
 
     /* ── Totals band ── */
@@ -1090,7 +1094,10 @@ function checkNameRotation() {
   if (!band) return;
   const cells = [...band.querySelectorAll('.cell-name')];
   if (!cells.length) return;
-  const needsRotation = cells.some(cell => cell.scrollWidth > cell.clientWidth + 1);
+  const needsRotation = cells.some(cell => {
+    const nameSpan = cell.querySelector('.name-text') || cell;
+    return nameSpan.scrollWidth > cell.clientWidth + 1;
+  });
   band.classList.toggle('names-rotated', needsRotation);
   cells.forEach(cell => cell.classList.toggle('rotated', needsRotation));
 }
@@ -1123,7 +1130,7 @@ function updateHighlights() {
 
     if (nameCell) {
       nameCell.classList.toggle('winner', isWinner);
-      nameCell.textContent = isWinner ? `${p.name} 👑` : p.name;
+      nameCell.innerHTML = `<span class="name-text">${esc(p.name)}</span>${isWinner ? '<span class="crown-badge"> 👑</span>' : ''}`;
     }
     if (totalCell) {
       totalCell.classList.toggle('winner', isWinner);
