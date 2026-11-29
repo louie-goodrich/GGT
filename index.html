@@ -337,14 +337,15 @@
       flex-direction: column;
       gap: 2px;
     }
-    .crown-badge {
+    .crown-badge, .loser-badge {
       display: block;
       text-align: center;
       font-size: 0.8rem;
       line-height: 1.2;
       min-height: 1em;
     }
-    /* Rotation applies only to the name text, crown stays upright */
+    .cell-name.loser { color: rgba(248,113,113,0.9); background: rgba(248,113,113,0.08); }
+    /* Rotation applies only to the name text, crown/loser badges stay upright */
     .cell-name.rotated { overflow: visible; }
     .cell-name.rotated .name-text {
       writing-mode: vertical-rl;
@@ -1104,7 +1105,7 @@ function renderGame() {
     const cell = document.createElement('div');
     cell.className = 'grid-cell cell-name';
     cell.id = `col-name-${i}`;
-    cell.innerHTML = `<span class="crown-badge"></span><span class="name-text">${esc(p.name)}</span>`;
+    cell.innerHTML = `<span class="crown-badge"></span><span class="name-text">${esc(p.name)}</span><span class="loser-badge"></span>`;
     namesBand.appendChild(cell);
   });
 
@@ -1193,17 +1194,21 @@ function updateHighlights() {
   const valid = totals.filter(t => t !== null);
   if (!valid.length) return;
 
-  const best = state.highScoreWins ? Math.max(...valid) : Math.min(...valid);
+  const best  = state.highScoreWins ? Math.max(...valid) : Math.min(...valid);
+  const worst = state.highScoreWins ? Math.min(...valid) : Math.max(...valid);
+  const allTied = best === worst;
 
   state.players.forEach((p, i) => {
     const isWinner = totals[i] === best;
+    const isLoser  = !allTied && totals[i] !== null && totals[i] === worst;
 
     const nameCell = document.getElementById(`col-name-${i}`);
     const totalCell = document.getElementById(`col-total-${i}`);
 
     if (nameCell) {
       nameCell.classList.toggle('winner', isWinner);
-      nameCell.innerHTML = `<span class="crown-badge">${isWinner ? '👑' : ''}</span><span class="name-text">${esc(p.name)}</span>`;
+      nameCell.classList.toggle('loser', isLoser);
+      nameCell.innerHTML = `<span class="crown-badge">${isWinner ? '👑' : ''}</span><span class="name-text">${esc(p.name)}</span><span class="loser-badge">${isLoser ? '😢' : ''}</span>`;
     }
     if (totalCell) {
       totalCell.classList.toggle('winner', isWinner);
