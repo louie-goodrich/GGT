@@ -259,7 +259,7 @@
     /* ─────────────────────────────────────────
        GAME SCREEN  (CSS grid — no <table>)
     ───────────────────────────────────────── */
-    #game { overflow: hidden; }
+    #game { overflow: hidden; padding-right: 8px; }
 
     .game-topbar {
       display: flex;
@@ -299,28 +299,15 @@
     }
     .end-btn:active { background: rgba(248,113,113,0.3); }
 
-    /* Column grid: allow expansion so all players fit at minimum 44px each */
+    /* Column grid: columns share available width, minimum 32px (fits 8 players on phone) */
     .score-grid {
       display: grid;
-      grid-template-columns: var(--col-label) repeat(var(--players), minmax(44px, 1fr));
-      min-width: calc(var(--col-label) + var(--players) * 44px);
-    }
-
-    /* ── Game scroll: handles horizontal + vertical scrolling ── */
-    .game-scroll {
-      flex: 1;
-      min-height: 0;
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .sticky-top {
-      position: sticky;
-      top: 0;
-      z-index: 10;
+      grid-template-columns: var(--col-label) repeat(var(--players), minmax(32px, 1fr));
     }
 
     /* ── Names header band ── */
     .names-band {
+      flex-shrink: 0;
       background: var(--surface2);
       border-bottom: 2px solid var(--primary);
     }
@@ -378,9 +365,12 @@
     }
     .cell-total.winner { color: var(--gold); background: rgba(251,191,36,0.2); }
 
-    /* ── Rounds area: overflow handled by parent .game-scroll ── */
-    #rounds-scroll {
-      overflow: visible;
+    /* ── Rounds scroll area ── */
+    .rounds-scroll {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+      -webkit-overflow-scrolling: touch;
     }
 
     .round-row { border-bottom: 1px solid rgba(61,58,122,0.6); }
@@ -814,21 +804,21 @@
     <button class="end-btn" onclick="confirmEndGame()">End ✕</button>
   </div>
 
-  <!-- Scrollable: horizontal + vertical; headers stick to top -->
-  <div class="game-scroll" id="game-scroll">
-    <div class="sticky-top">
-      <div class="names-band score-grid" id="names-band">
-        <div class="grid-cell"></div>
-        <!-- player name cells injected by JS -->
-      </div>
-      <div class="totals-band score-grid" id="totals-band">
-        <div class="grid-cell cell-total-label">Total</div>
-        <!-- total value cells injected by JS -->
-      </div>
-    </div>
-    <div id="rounds-scroll">
-      <!-- round rows injected by JS -->
-    </div>
+  <!-- Fixed: player names -->
+  <div class="names-band score-grid" id="names-band">
+    <div class="grid-cell"></div>
+    <!-- player name cells injected by JS -->
+  </div>
+
+  <!-- Fixed: totals row -->
+  <div class="totals-band score-grid" id="totals-band">
+    <div class="grid-cell cell-total-label">Total</div>
+    <!-- total value cells injected by JS -->
+  </div>
+
+  <!-- Scrollable: round rows -->
+  <div class="rounds-scroll" id="rounds-scroll">
+    <!-- round rows injected by JS -->
   </div>
 
   <div class="game-footer">
@@ -1162,7 +1152,7 @@ function addRound() {
   state.rounds.push(new Array(state.players.length).fill(null));
   state.activeRound = state.rounds.length - 1;
   renderGame();
-  document.getElementById('game-scroll').scrollTop = 999999;
+  document.getElementById('rounds-scroll').scrollTop = 999999;
   save();
 }
 
