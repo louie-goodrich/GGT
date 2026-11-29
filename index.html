@@ -299,41 +299,59 @@
     }
     .end-btn:active { background: rgba(248,113,113,0.3); }
 
-    /* Column grid: fixed label col + equal player cols, min wide enough for 4 digits */
+    /* Column grid: allow expansion so all players fit at minimum 44px each */
     .score-grid {
       display: grid;
       grid-template-columns: var(--col-label) repeat(var(--players), minmax(44px, 1fr));
+      min-width: calc(var(--col-label) + var(--players) * 44px);
+    }
+
+    /* ── Game scroll: handles horizontal + vertical scrolling ── */
+    .game-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
     /* ── Names header band ── */
     .names-band {
-      flex-shrink: 0;
       background: var(--surface2);
       border-bottom: 2px solid var(--primary);
     }
-    .names-band .grid-cell { padding: 10px 4px; min-height: 46px; }
-    .names-band.names-rotated .grid-cell { min-height: 92px; padding: 6px 2px; align-items: center; justify-content: center; }
+    .names-band .grid-cell { padding: 8px 4px; min-height: 60px; }
+    .names-band.names-rotated .grid-cell { min-height: 110px; padding: 6px 2px; align-items: center; justify-content: center; }
 
+    /* Crown sits above name in a flex column */
     .cell-name {
       font-size: 0.82rem;
       font-weight: 700;
       text-align: center;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       transition: color 0.2s, background 0.2s;
+      flex-direction: column;
+      gap: 2px;
     }
-    .cell-name.rotated {
+    .crown-badge {
+      display: block;
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1.2;
+      min-height: 1em;
+    }
+    /* Rotation applies only to the name text, crown stays upright */
+    .cell-name.rotated { overflow: visible; }
+    .cell-name.rotated .name-text {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
       white-space: nowrap;
       overflow: visible;
       text-overflow: clip;
-      text-align: left;
-    }
-    .cell-name.rotated .crown-badge {
-      display: inline-block;
-      transform: rotate(-180deg);
     }
     .cell-name.winner { color: var(--gold); background: rgba(251,191,36,0.22); }
 
@@ -360,12 +378,9 @@
     }
     .cell-total.winner { color: var(--gold); background: rgba(251,191,36,0.2); }
 
-    /* ── Rounds scroll area ── */
-    .rounds-scroll {
-      flex: 1;
-      overflow-y: auto;
-      min-height: 0;
-      -webkit-overflow-scrolling: touch;
+    /* ── Rounds area: overflow handled by parent .game-scroll ── */
+    #rounds-scroll {
+      overflow: visible;
     }
 
     .round-row { border-bottom: 1px solid rgba(61,58,122,0.6); }
@@ -799,21 +814,21 @@
     <button class="end-btn" onclick="confirmEndGame()">End ✕</button>
   </div>
 
-  <!-- Fixed: player names -->
-  <div class="names-band score-grid" id="names-band">
-    <div class="grid-cell"></div>
-    <!-- player name cells injected by JS -->
-  </div>
-
-  <!-- Fixed: totals row -->
-  <div class="totals-band score-grid" id="totals-band">
-    <div class="grid-cell cell-total-label">Total</div>
-    <!-- total value cells injected by JS -->
-  </div>
-
-  <!-- Scrollable: round rows -->
-  <div class="rounds-scroll" id="rounds-scroll">
-    <!-- round rows injected by JS -->
+  <!-- Scrollable: horizontal + vertical; headers stick to top -->
+  <div class="game-scroll" id="game-scroll">
+    <div class="sticky-top">
+      <div class="names-band score-grid" id="names-band">
+        <div class="grid-cell"></div>
+        <!-- player name cells injected by JS -->
+      </div>
+      <div class="totals-band score-grid" id="totals-band">
+        <div class="grid-cell cell-total-label">Total</div>
+        <!-- total value cells injected by JS -->
+      </div>
+    </div>
+    <div id="rounds-scroll">
+      <!-- round rows injected by JS -->
+    </div>
   </div>
 
   <div class="game-footer">
@@ -1031,7 +1046,7 @@ function renderGame() {
     const cell = document.createElement('div');
     cell.className = 'grid-cell cell-name';
     cell.id = `col-name-${i}`;
-    cell.textContent = p.name;
+    cell.innerHTML = `<span class="crown-badge"></span><span class="name-text">${esc(p.name)}</span>`;
     namesBand.appendChild(cell);
   });
 
@@ -1130,7 +1145,7 @@ function updateHighlights() {
 
     if (nameCell) {
       nameCell.classList.toggle('winner', isWinner);
-      nameCell.innerHTML = `<span class="name-text">${esc(p.name)}</span>${isWinner ? '<span class="crown-badge"> 👑</span>' : ''}`;
+      nameCell.innerHTML = `<span class="crown-badge">${isWinner ? '👑' : ''}</span><span class="name-text">${esc(p.name)}</span>`;
     }
     if (totalCell) {
       totalCell.classList.toggle('winner', isWinner);
@@ -1147,7 +1162,7 @@ function addRound() {
   state.rounds.push(new Array(state.players.length).fill(null));
   state.activeRound = state.rounds.length - 1;
   renderGame();
-  document.getElementById('rounds-scroll').scrollTop = 999999;
+  document.getElementById('game-scroll').scrollTop = 999999;
   save();
 }
 
