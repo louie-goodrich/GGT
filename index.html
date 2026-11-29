@@ -354,7 +354,7 @@
       overflow: visible;
       text-overflow: clip;
     }
-    .cell-name.winner { color: var(--gold); background: rgba(251,191,36,0.22); }
+    .cell-name.winner { color: inherit; }
 
     /* ── Totals band ── */
     .totals-band {
@@ -377,7 +377,7 @@
       font-variant-numeric: tabular-nums;
       transition: color 0.2s, background 0.2s;
     }
-    .cell-total.winner { color: var(--gold); background: rgba(251,191,36,0.2); }
+    .cell-total.winner { color: inherit; }
 
     /* ── Rounds area: overflow handled by .game-grid-scroll ── */
     #rounds-scroll { overflow: visible; }
@@ -413,7 +413,7 @@
     }
     .score-cell.empty { color: rgba(147,139,196,0.4); font-size: 1.1rem; }
     .score-cell:active { background: var(--surface2) !important; }
-    .score-cell.winner { background: rgba(251,191,36,0.07); }
+    .score-cell.winner { }
 
     .add-round-wrap {
       padding: 12px;
