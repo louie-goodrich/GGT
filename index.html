@@ -259,7 +259,7 @@
     /* ─────────────────────────────────────────
        GAME SCREEN  (CSS grid — no <table>)
     ───────────────────────────────────────── */
-    #game { overflow: hidden; padding-right: 8px; }
+    #game { overflow: hidden; }
 
     .game-topbar {
       display: flex;
@@ -299,15 +299,28 @@
     }
     .end-btn:active { background: rgba(248,113,113,0.3); }
 
-    /* Column grid: columns share available width, minimum 32px (fits 8 players on phone) */
+    /* Column grid: 32px min so columns share space; min-width ensures 15+ players scroll */
     .score-grid {
       display: grid;
       grid-template-columns: var(--col-label) repeat(var(--players), minmax(32px, 1fr));
+      min-width: calc(var(--col-label) + var(--players) * 32px);
+    }
+
+    /* ── Game grid scroll: handles H+V; headers stick to top ── */
+    .game-grid-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .game-headers {
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
     /* ── Names header band ── */
     .names-band {
-      flex-shrink: 0;
       background: var(--surface2);
       border-bottom: 2px solid var(--primary);
     }
@@ -365,13 +378,8 @@
     }
     .cell-total.winner { color: var(--gold); background: rgba(251,191,36,0.2); }
 
-    /* ── Rounds scroll area ── */
-    .rounds-scroll {
-      flex: 1;
-      overflow-y: auto;
-      min-height: 0;
-      -webkit-overflow-scrolling: touch;
-    }
+    /* ── Rounds area: overflow handled by .game-grid-scroll ── */
+    #rounds-scroll { overflow: visible; }
 
     .round-row { border-bottom: 1px solid rgba(61,58,122,0.6); }
     .round-row:last-of-type { border-bottom: none; }
@@ -428,8 +436,21 @@
       border-top: 1px solid var(--border);
       flex-shrink: 0;
     }
+    .game-footer { display: flex; gap: 10px; }
+    .standings-btn {
+      flex: 1;
+      padding: 14px 10px;
+      background: rgba(139,92,246,0.12);
+      border: 1.5px solid rgba(139,92,246,0.4);
+      border-radius: var(--radius);
+      color: var(--primary);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .standings-btn:active { background: rgba(139,92,246,0.25); }
     .end-game-big-btn {
-      width: 100%;
+      flex: 2;
       padding: 14px;
       background: rgba(248,113,113,0.1);
       border: 1.5px solid rgba(248,113,113,0.4);
@@ -440,6 +461,42 @@
       cursor: pointer;
     }
     .end-game-big-btn:active { background: rgba(248,113,113,0.22); }
+
+    /* Fullscreen button in topbar */
+    .fs-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-size: 1rem;
+      padding: 4px 7px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .fs-btn:active { background: rgba(255,255,255,0.1); }
+
+    /* Standings dialog */
+    #standings-dialog {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.7);
+      align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    #standings-dialog.open { display: flex; }
+    .standings-box { max-height: 70vh; overflow-y: auto; }
+    .standings-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    .standings-row:last-child { border-bottom: none; }
+    .standings-rank { font-size: 1.2rem; width: 2rem; text-align: center; }
+    .standings-name { flex: 1; font-weight: 700; }
+    .standings-score { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); }
 
     /* ─────────────────────────────────────────
        SCORE INPUT MODAL
@@ -801,28 +858,28 @@
   <div class="game-topbar">
     <span class="round-badge" id="round-badge">Round 1</span>
     <span class="win-condition" id="win-condition-label"></span>
+    <button class="fs-btn" id="fs-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
     <button class="end-btn" onclick="confirmEndGame()">End ✕</button>
   </div>
 
-  <!-- Fixed: player names -->
-  <div class="names-band score-grid" id="names-band">
-    <div class="grid-cell"></div>
-    <!-- player name cells injected by JS -->
-  </div>
-
-  <!-- Fixed: totals row -->
-  <div class="totals-band score-grid" id="totals-band">
-    <div class="grid-cell cell-total-label">Total</div>
-    <!-- total value cells injected by JS -->
-  </div>
-
-  <!-- Scrollable: round rows -->
-  <div class="rounds-scroll" id="rounds-scroll">
-    <!-- round rows injected by JS -->
+  <!-- Scrollable both directions; headers stick to top -->
+  <div class="game-grid-scroll" id="game-grid-scroll">
+    <div class="game-headers">
+      <div class="names-band score-grid" id="names-band">
+        <div class="grid-cell"></div>
+      </div>
+      <div class="totals-band score-grid" id="totals-band">
+        <div class="grid-cell cell-total-label">Total</div>
+      </div>
+    </div>
+    <div id="rounds-scroll">
+      <!-- round rows injected by JS -->
+    </div>
   </div>
 
   <div class="game-footer">
-    <button class="end-game-big-btn" onclick="confirmEndGame()">🏁 End Game &amp; See Results</button>
+    <button class="standings-btn" onclick="showStandings()">📊 Standings</button>
+    <button class="end-game-big-btn" onclick="confirmEndGame()">🏁 End Game</button>
   </div>
 
 </div>
@@ -877,6 +934,17 @@
     <div class="confirm-btns">
       <button class="confirm-no" onclick="closeConfirm()">Keep Playing</button>
       <button class="confirm-yes" onclick="endGame()">End Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ STANDINGS DIALOG ═══════════════════════ -->
+<div id="standings-dialog">
+  <div class="confirm-box standings-box">
+    <h3>📊 Standings</h3>
+    <div id="standings-list"></div>
+    <div class="confirm-btns">
+      <button class="confirm-no" onclick="closeStandings()">Back to Game</button>
     </div>
   </div>
 </div>
@@ -1152,7 +1220,7 @@ function addRound() {
   state.rounds.push(new Array(state.players.length).fill(null));
   state.activeRound = state.rounds.length - 1;
   renderGame();
-  document.getElementById('rounds-scroll').scrollTop = 999999;
+  document.getElementById('game-grid-scroll').scrollTop = 999999;
   save();
 }
 
@@ -1265,6 +1333,59 @@ function confirmEndGame() {
   document.getElementById('confirm-dialog').classList.add('open');
 }
 function closeConfirm() { document.getElementById('confirm-dialog').classList.remove('open'); }
+
+// ───────────────────────────────────────────
+// FULLSCREEN
+// ───────────────────────────────────────────
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen();
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('fs-btn');
+  if (btn) btn.textContent = document.fullscreenElement ? '✕' : '⛶';
+});
+
+// ───────────────────────────────────────────
+// STANDINGS
+// ───────────────────────────────────────────
+function showStandings() {
+  const totals = computeTotals();
+  const players = state.players;
+  const ranked = players
+    .map((p, i) => ({ name: p.name, score: totals[i] }))
+    .sort((a, b) => {
+      if (a.score === null && b.score === null) return 0;
+      if (a.score === null) return 1;
+      if (b.score === null) return -1;
+      return state.highScoreWins ? b.score - a.score : a.score - b.score;
+    });
+
+  const RANK_EMOJI = ['🥇','🥈','🥉'];
+  let rank = 1;
+  const rows = ranked.map((p, i) => {
+    if (i > 0) {
+      const prev = ranked[i - 1];
+      if (p.score !== prev.score) rank = i + 1;
+    }
+    const badge = RANK_EMOJI[rank - 1] || `#${rank}`;
+    const scoreLabel = p.score === null ? '—' : p.score;
+    return `<div class="standings-row">
+      <span class="standings-rank">${badge}</span>
+      <span class="standings-name">${esc(p.name)}</span>
+      <span class="standings-score">${scoreLabel}</span>
+    </div>`;
+  }).join('');
+
+  const roundNum = state.activeRound + 1;
+  document.getElementById('standings-list').innerHTML =
+    `<p style="color:var(--text-muted);font-size:0.78rem;margin:0 0 8px;text-align:center">After Round ${roundNum}</p>${rows}`;
+  document.getElementById('standings-dialog').classList.add('open');
+}
+function closeStandings() { document.getElementById('standings-dialog').classList.remove('open'); }
 
 function endGame() {
   closeConfirm();
