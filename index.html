@@ -1378,12 +1378,12 @@ function showStandings() {
       const prev = ranked[i - 1];
       if (p.score !== prev.score) rank = i + 1;
     }
-    const badge = RANK_EMOJI[rank - 1] || `#${rank}`;
     const isLast = !allTied && p.score !== null && p.score === worstScore;
+    const badge = isLast ? '😢' : (RANK_EMOJI[rank - 1] || `#${rank}`);
     const scoreLabel = p.score === null ? '—' : p.score;
     return `<div class="standings-row">
       <span class="standings-rank">${badge}</span>
-      <span class="standings-name">${esc(p.name)}${isLast ? ' 😢' : ''}</span>
+      <span class="standings-name">${esc(p.name)}</span>
       <span class="standings-score">${scoreLabel}</span>
     </div>`;
   }).join('');
