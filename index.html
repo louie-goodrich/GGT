@@ -1105,7 +1105,7 @@ function renderGame() {
     const cell = document.createElement('div');
     cell.className = 'grid-cell cell-name';
     cell.id = `col-name-${i}`;
-    cell.innerHTML = `<span class="crown-badge"></span><span class="name-text">${esc(p.name)}</span><span class="loser-badge"></span>`;
+    cell.innerHTML = `<span class="crown-badge"></span><span class="name-text">${esc(p.name)}</span>`;
     namesBand.appendChild(cell);
   });
 
@@ -1194,21 +1194,17 @@ function updateHighlights() {
   const valid = totals.filter(t => t !== null);
   if (!valid.length) return;
 
-  const best  = state.highScoreWins ? Math.max(...valid) : Math.min(...valid);
-  const worst = state.highScoreWins ? Math.min(...valid) : Math.max(...valid);
-  const allTied = best === worst;
+  const best = state.highScoreWins ? Math.max(...valid) : Math.min(...valid);
 
   state.players.forEach((p, i) => {
     const isWinner = totals[i] === best;
-    const isLoser  = !allTied && totals[i] !== null && totals[i] === worst;
 
     const nameCell = document.getElementById(`col-name-${i}`);
     const totalCell = document.getElementById(`col-total-${i}`);
 
     if (nameCell) {
       nameCell.classList.toggle('winner', isWinner);
-      nameCell.classList.toggle('loser', isLoser);
-      nameCell.innerHTML = `<span class="crown-badge">${isWinner ? '👑' : ''}</span><span class="name-text">${esc(p.name)}</span><span class="loser-badge">${isLoser ? '😢' : ''}</span>`;
+      nameCell.innerHTML = `<span class="crown-badge">${isWinner ? '👑' : ''}</span><span class="name-text">${esc(p.name)}</span>`;
     }
     if (totalCell) {
       totalCell.classList.toggle('winner', isWinner);
@@ -1370,6 +1366,12 @@ function showStandings() {
     });
 
   const RANK_EMOJI = ['🥇','🥈','🥉'];
+  const validScores = ranked.filter(p => p.score !== null);
+  const worstScore = validScores.length > 1
+    ? (state.highScoreWins ? Math.min(...validScores.map(p => p.score)) : Math.max(...validScores.map(p => p.score)))
+    : null;
+  const allTied = validScores.length > 0 && validScores.every(p => p.score === validScores[0].score);
+
   let rank = 1;
   const rows = ranked.map((p, i) => {
     if (i > 0) {
@@ -1377,10 +1379,11 @@ function showStandings() {
       if (p.score !== prev.score) rank = i + 1;
     }
     const badge = RANK_EMOJI[rank - 1] || `#${rank}`;
+    const isLast = !allTied && p.score !== null && p.score === worstScore;
     const scoreLabel = p.score === null ? '—' : p.score;
     return `<div class="standings-row">
       <span class="standings-rank">${badge}</span>
-      <span class="standings-name">${esc(p.name)}</span>
+      <span class="standings-name">${esc(p.name)}${isLast ? ' 😢' : ''}</span>
       <span class="standings-score">${scoreLabel}</span>
     </div>`;
   }).join('');
